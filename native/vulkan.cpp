@@ -199,6 +199,19 @@ float4 psmain(O i) : SV_Target {
     if (opts.x > 0) c = float3(lut.Sample(ps, float2(c.r, 0.5)).r, lut.Sample(ps, float2(c.g, 0.5)).g, lut.Sample(ps, float2(c.b, 0.5)).b);
     // after the game's gamma ramp, so a brightness set high is held back too
     if (mode == 5) c = saturate(Hdr(c));
+    else if (mode == 6) {
+        // COLD GLOOMY: restrained saturation, cool shadows, neutral highlights and a gentle exposure pull.
+        // This is a display-space grade; it does not alter the game's lighting buffers or material colours.
+        float l = dot(c, float3(0.2126, 0.7152, 0.0722));
+        float shadow = 1.0 - smoothstep(0.08, 0.72, l);
+        float highlight = smoothstep(0.48, 0.96, l);
+        float3 muted = lerp(l.xxx, c, 0.84);
+        float3 cool = muted * float3(0.94, 0.985, 1.055);
+        cool += float3(-0.012, 0.002, 0.018) * shadow;
+        cool = lerp(cool, c * float3(0.985, 1.0, 1.015), highlight * 0.55);
+        cool = (cool - 0.45) * 1.06 + 0.45;
+        c = saturate(cool * 0.94);
+    }
     return float4(c, 1);
 }
 )";
